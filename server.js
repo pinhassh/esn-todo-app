@@ -1,13 +1,17 @@
 require('dotenv').config();
 const express = require('express');
-const { PrismaClient } = require('@prisma/client');
 
 const app = express();
-const prisma = new PrismaClient();
 
 const PORT = process.env.PORT || 8080;
 
+const router = require('./routes/tasks');
+
 app.use(express.json());
+app.set('view engine', 'ejs');
+app.use(express.static('public'));
+
+app.use('/', router);
 
 app.get('/alive', async (req, res) => {
     try {
