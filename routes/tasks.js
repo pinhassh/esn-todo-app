@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const prisma = require('../prismaClient');
 
+// GET / - Render the main page with the list of tasks
 router.get('/', async (req, res) => {
     try {
         const tasks = await prisma.task.findMany()
@@ -12,6 +13,7 @@ router.get('/', async (req, res) => {
     }
 });
 
+// POST /tasks - Create a new task
 router.post('/tasks', async (req, res) => {
     try {
         const { title } = req.body;
@@ -22,7 +24,7 @@ router.post('/tasks', async (req, res) => {
 
         const existingTask = await prisma.task.findFirst({
             where: {
-                title: title.trim()||title
+                title: title.trim() || title
             }
         });
 
@@ -31,7 +33,7 @@ router.post('/tasks', async (req, res) => {
         }
 
         const newTask = await prisma.task.create({
-            data: { title: title.trim() }
+            data: { title: title.trim() || title }
         });
 
         res.status(201).json(newTask);
@@ -41,6 +43,7 @@ router.post('/tasks', async (req, res) => {
     }
 });
 
+// POST /tasks/:id/toggle - Toggle the completion status of a task
 router.post('/tasks/:id/toggle', async (req, res) => {
     try {
         const id = parseInt(req.params.id);
@@ -65,6 +68,7 @@ router.post('/tasks/:id/toggle', async (req, res) => {
     }
 });
 
+// DELETE /tasks/:id - Delete a task
 router.delete('/tasks/:id', async (req, res) => {
     try {
         const id = parseInt(req.params.id);
@@ -76,6 +80,28 @@ router.delete('/tasks/:id', async (req, res) => {
         res.json({ success: true });
     } catch (error) {
         console.error("Error deleting task:", error);
+        res.status(500).json({ error: "Server error" });
+    }
+});
+
+// PUT /tasks/:id - Update the title of a task
+router.put('/tasks/:id', async (req, res) => {
+    try {
+        const id = parseInt(req.params.id);
+        const { title } = req.body;
+
+        if (!title || title.trim() === "") {
+            return res.status(400).json({ error: "You need to provide a title for the task" });
+        }
+
+        const updatedTask = await prisma.task.update({
+            where: { id: id },
+            data: { title: title.trim() || title }
+        });
+
+        res.json(updatedTask);
+    } catch (error) {
+        console.error("Error updating task title:", error);
         res.status(500).json({ error: "Server error" });
     }
 });
